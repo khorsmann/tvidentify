@@ -165,6 +165,21 @@ class TestProviderRouting:
         # Verify OpenAI client was instantiated
         mock_openai_client.assert_called()
 
+    def test_ollama_provider_uses_ollama_client_without_api_key(
+        self, clear_api_keys, mock_ollama_client, sample_subtitles
+    ):
+        """Provider 'ollama' uses local Ollama without an API key."""
+        result = identify_episode(
+            "Series",
+            sample_subtitles,
+            provider="ollama",
+            model="qwen2.5:7b",
+        )
+
+        assert result["season"] == 3
+        assert result["episode"] == 7
+        mock_ollama_client.assert_called()
+
     def test_unknown_provider_returns_error(
         self, mock_all_api_keys, sample_subtitles
     ):

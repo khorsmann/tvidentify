@@ -244,7 +244,13 @@ def main():
 
         # 3. Identify episode if subtitles were found
         if subtitles:
-            id_result = identify_episode(args.series_name, subtitles, model=args.model, provider=args.provider)
+            id_result = identify_episode(
+                args.series_name,
+                subtitles,
+                model=args.model,
+                provider=args.provider,
+                ollama_host=args.ollama_host,
+            )
             result.update(id_result)
             result["subtitles"] = subtitles
             result["provider"] = args.provider

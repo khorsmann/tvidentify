@@ -188,6 +188,19 @@ def mock_openai_client(mocker, mock_llm_response_success):
     return mocker.patch("openai.OpenAI", return_value=mock_client)
 
 
+@pytest.fixture
+def mock_ollama_client(mocker, mock_llm_response_success):
+    """Mock the Ollama client."""
+    mock_chat = mocker.patch("ollama.chat")
+    mock_chat.return_value = {
+        "message": {
+            "content": json.dumps(mock_llm_response_success)
+        }
+    }
+    mocker.patch("tvidentify.episode_identifier.check_ollama_tools", return_value=True)
+    return mock_chat
+
+
 
 # ============================================================================
 # Filesystem Fixtures

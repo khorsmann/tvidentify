@@ -30,6 +30,10 @@ class TestApiKeyCheck:
         """Perplexity key check works correctly."""
         assert check_api_key("perplexity") is True
 
+    def test_api_key_check_ollama_does_not_require_env_var(self, clear_api_keys):
+        """Ollama is local and does not require an API key."""
+        assert check_api_key("ollama") is True
+
     def test_api_key_check_unknown_provider(self):
         """Unknown provider returns False."""
         assert check_api_key("unknown_provider") is False

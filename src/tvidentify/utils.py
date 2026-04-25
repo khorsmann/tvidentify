@@ -11,7 +11,8 @@ from typing import Optional, Dict
 DEFAULT_MODELS = {
     "google": "gemini-2.5-flash",
     "openai": "gpt-4",
-    "perplexity": "sonar"
+    "perplexity": "sonar",
+    "ollama": "qwen2.5:7b",
 }
 
 # The single source of truth for the LLM prompt
@@ -120,7 +121,7 @@ def check_api_key(provider: str) -> bool:
     Logs an error if missing.
     
     Args:
-        provider: 'google', 'openai', or 'perplexity'
+        provider: 'google', 'openai', 'perplexity', or 'ollama'
         
     Returns:
         bool: True if key exists, False otherwise.
@@ -131,6 +132,9 @@ def check_api_key(provider: str) -> bool:
         "openai": "OPENAI_API_KEY",
         "perplexity": "PERPLEXITY_API_KEY"
     }
+
+    if provider.lower() == "ollama":
+        return True
     
     env_var = key_map.get(provider.lower())
     if not env_var:

@@ -11,6 +11,7 @@ from .utils import (
     check_required_tools, 
     setup_logging, 
     check_api_key, 
+    check_ollama_tools,
     DEFAULT_MODELS, 
     EPISODE_IDENTIFICATION_PROMPT,
     add_logging_args
@@ -20,15 +21,22 @@ from .subtitle_extractor import add_extraction_args, extract_subtitles
 logger = logging.getLogger(__name__)
 
 
-def identify_episode(series_name: str, subtitles: List[str], model: str = "gemini-2.5-flash", provider: str = "google") -> Dict[str, Any]:
+def identify_episode(
+    series_name: str,
+    subtitles: List[str],
+    model: str = "gemini-2.5-flash",
+    provider: str = "google",
+    ollama_host: Optional[str] = None,
+) -> Dict[str, Any]:
     """
     Uses an LLM to identify the season and episode number from a list of subtitles.
 
     Args:
         series_name (str): The name of the TV series.
         subtitles (list[str]): A list of subtitle strings.
-        model (str): The model to use (e.g., "gemini-2.5-flash", "gpt-4", "sonar").
-        provider (str): The LLM provider - "google", "openai", or "perplexity".
+        model (str): The model to use (e.g., "gemini-2.5-flash", "gpt-4", "sonar", "qwen2.5:7b").
+        provider (str): The LLM provider - "google", "openai", "perplexity", or "ollama".
+        ollama_host (str): Optional Ollama endpoint URL for the "ollama" provider.
 
     Returns:
         dict: A dictionary containing the season and episode, or an error message.
@@ -55,8 +63,10 @@ def identify_episode(series_name: str, subtitles: List[str], model: str = "gemin
             return _identify_episode_openai(prompt, model)
         elif provider.lower() == "perplexity":
             return _identify_episode_perplexity(prompt, model)
+        elif provider.lower() == "ollama":
+            return _identify_episode_ollama(prompt, model, ollama_host)
         else:
-            return {"error": f"Unknown provider: {provider}. Supported providers: google, openai, perplexity"}
+            return {"error": f"Unknown provider: {provider}. Supported providers: google, openai, perplexity, ollama"}
     except Exception as e:
         return {
             "season": None,
@@ -197,15 +207,58 @@ def _identify_episode_perplexity(prompt: str, model: str) -> Dict[str, Any]:
         }
 
 
+def _identify_episode_ollama(prompt: str, model: str, host: Optional[str] = None) -> Dict[str, Any]:
+    """
+    Identify episode using a local Ollama chat model.
+    """
+    try:
+        if not check_ollama_tools(model, host):
+            return {"error": f"Ollama model is unavailable: {model}"}
+
+        import ollama
+
+        client = ollama.Client(host=host) if host else ollama
+
+        logger.info("Asking local Ollama model %s to identify the episode...", model)
+        response = client.chat(
+            model=model,
+            messages=[{"role": "user", "content": prompt}],
+            options={"temperature": 0},
+        )
+
+        message = response.get("message", {}) if isinstance(response, dict) else getattr(response, "message", {})
+        if isinstance(message, dict):
+            response_text = message.get("content", "")
+        else:
+            response_text = getattr(message, "content", "")
+
+        parsed = _parse_json_response(response_text)
+        if parsed:
+            return parsed
+        else:
+            return {
+                "season": None,
+                "episode": None,
+                "error": "LLM did not return a valid JSON object.",
+                "llm_response": response_text,
+            }
+    except json.JSONDecodeError as e:
+        return {
+            "season": None,
+            "episode": None,
+            "error": f"Failed to parse JSON from LLM response: {e}",
+        }
+
+
 def add_llm_args(parser: argparse.ArgumentParser) -> None:
     """
     Adds standard LLM related arguments to the provided argparse parser.
     """
     group = parser.add_argument_group('LLM Configuration')
-    group.add_argument('--provider', type=str, default='google', choices=['google', 'openai', 'perplexity'],
+    group.add_argument('--provider', type=str, default='google', choices=['google', 'openai', 'perplexity', 'ollama'],
                         help='LLM provider to use (default: google).')
     group.add_argument('--model', type=str, default=None,
-                        help='Model name. If not provided, defaults based on provider (google: gemini-2.5-flash, openai: gpt-4, perplexity: sonar).')
+                        help='Model name. If not provided, defaults based on provider (google: gemini-2.5-flash, openai: gpt-4, perplexity: sonar, ollama: qwen2.5:7b).')
     group.add_argument('--series-name', required=True, help='The name of the TV series.')
 
 def main():
@@ -292,7 +345,13 @@ def main():
         if not check_api_key(args.provider):
             return
 
-        result = identify_episode(args.series_name, subtitles, model=args.model, provider=args.provider)
+        result = identify_episode(
+            args.series_name,
+            subtitles,
+            model=args.model,
+            provider=args.provider,
+            ollama_host=args.ollama_host,
+        )
         result["subtitles"] = subtitles
         result["provider"] = args.provider
         result["model"] = args.model

@@ -27,7 +27,7 @@ tvidentify /path/to/TVShows/Game\ Of\ Thrones/Season\ 02/ --max-frames 10 --offs
 
 ### Usage
 ```bash
-usage: tvidentify [-h] [--size-threshold SIZE_THRESHOLD] [--skip-already-named] [--rename] [--rename-format RENAME_FORMAT] [--provider {google,openai,perplexity}] [--model MODEL] --series-name SERIES_NAME [--max-frames MAX_FRAMES]
+usage: tvidentify [-h] [--size-threshold SIZE_THRESHOLD] [--skip-already-named] [--rename] [--rename-format RENAME_FORMAT] [--provider {google,openai,perplexity,ollama}] [--model MODEL] --series-name SERIES_NAME [--max-frames MAX_FRAMES]
                   [--subtitle-track SUBTITLE_TRACK] [--offset OFFSET] [--scan-duration SCAN_DURATION] [--output-dir OUTPUT_DIR] [--log-file LOG_FILE] [--verbose] [--debug]
                   input_dir
 
@@ -46,9 +46,9 @@ options:
                         Format for renamed files. Available placeholders: {{series}}, {{season}}, {{episode}}. Default: "{{series}} S{{season:02d}}E{{episode:02d}}"
 
 LLM Configuration:
-  --provider {google,openai,perplexity}
+  --provider {google,openai,perplexity,ollama}
                         LLM provider to use (default: google).
-  --model MODEL         Model name. If not provided, defaults based on provider (google: gemini-2.5-flash, openai: gpt-4, perplexity: sonar).
+  --model MODEL         Model name. If not provided, defaults based on provider (google: gemini-2.5-flash, openai: gpt-4, perplexity: sonar, ollama: qwen2.5:7b).
   --series-name SERIES_NAME
                         The name of the TV series.
 
@@ -125,6 +125,12 @@ export OPENAI_API_KEY="your-openai-api-key"
 export PERPLEXITY_API_KEY="your-perplexity-api-key"
 ```
 
+The `ollama` provider runs locally and does not require an API key. Pull a chat model before using it:
+
+```bash
+ollama pull qwen2.5:7b
+```
+
 ## Usage
 
 ### Extract Subtitles from Video
@@ -173,8 +179,8 @@ python batch_identifier.py /path/to/episodes/directory \
 #### episode_identifier.py
 - `input_file` (optional): Path to video file (required if `--subtitles-json` not provided)
 - `--series-name` (required): Name of the TV series
-- `--provider`: LLM provider (default: google). Options: google, openai, perplexity
-- `--model`: Model name. Defaults: gemini-2.5-flash (google), gpt-4 (openai), sonar (perplexity)
+- `--provider`: LLM provider (default: google). Options: google, openai, perplexity, ollama
+- `--model`: Model name. Defaults: gemini-2.5-flash (google), gpt-4 (openai), sonar (perplexity), qwen2.5:7b (ollama)
 - `--subtitles-json`: Path to JSON file with pre-extracted subtitles (alternative to video input)
 - `--max-frames`: Maximum number of subtitle events to process (default: 10)
 - `--subtitle-track`: Subtitle track index to use (default: 0)
@@ -186,8 +192,8 @@ python batch_identifier.py /path/to/episodes/directory \
 - `input_dir`: Directory containing video files to process
 - `--series-name` (required): Name of the TV series
 - `--size-threshold`: File size similarity threshold for filtering episodes (default: 0.7)
-- `--provider`: LLM provider (default: google). Options: google, openai, perplexity
-- `--model`: Model name. Defaults: gemini-2.5-flash (google), gpt-4 (openai), sonar (perplexity)
+- `--provider`: LLM provider (default: google). Options: google, openai, perplexity, ollama
+- `--model`: Model name. Defaults: gemini-2.5-flash (google), gpt-4 (openai), sonar (perplexity), qwen2.5:7b (ollama)
 - `--max-frames`: Maximum number of subtitle events to process (default: 10)
 - `--subtitle-track`: Subtitle track index to use (finds English automatically, or uses first subtitle track if not found)
 - `--offset`: Skip first N minutes (default: 0)
